@@ -16,12 +16,13 @@ predictions and ground truth: `results/eval_frames/`. Demo video: `results/demo.
 
 - Training clips were provided with the task: a mix of 4K (3840x2160) and Full HD
   (1920x1080). Labels are normalised using each frame's own size.
-- Split: 66 train frames (1217 boxes), 16 val frames (308 boxes), 12 eval frames
-  (384 boxes: 302 in 0-200 m, 82 in 200-400 m).
+- Split: 66 train frames (1217 boxes), 16 val frames (308 boxes), 42 eval frames
+  (415 boxes: 79 from the 0-200 m clip, 336 from the 200-400 m clip). Frames come
+  in two resolutions: 1920x1080 and 3840x2160.
 - Train/val: in each clip the first 80% of frames go to train, the last 20% to val.
   Neighbouring frames are similar, so val scores are optimistic and are used only
   to monitor training.
-- Eval is a separate clip. For 200-400 m I used a stock clip from Pexels
+- Eval is made of separate clips. For 200-400 m I used a stock clip from Pexels
   (pexels.com/video/8129241). I also wanted to add the "urban intersection" clip
   from the train set, but ran out of time to label it.
 
@@ -38,6 +39,12 @@ predictions and ground truth: `results/eval_frames/`. Demo video: `results/demo.
   were kept and only the class was changed. Extra and wrong boxes were removed and
   missed vehicles were drawn by hand.
 - Boxes with a `score` are auto-labels; boxes without a score were drawn manually.
+- Final train+val labels: 1525 boxes, of which 996 are auto boxes kept (with
+  score) and 529 were drawn by hand (35%). The auto-labelling alone produced
+  1092 boxes on the same frames, so roughly 100 auto boxes were removed and 529
+  added. No frame has an empty label file.
+- Eval labels: 79 boxes in the 0-200 m clip (26 by hand), 336 in the 200-400 m
+  clip (94 by hand).
 
 ## 3. Training
 
@@ -75,6 +82,14 @@ conf >= 0.25. True positives count in the band of the ground-truth box, false
 positives in the band of the predicted box. False alarms / min = FP * 60 /
 (N_frames * dt), with dt = [seconds between eval frames, see note below].
 AP@0.5 is computed from the full confidence range.
+
+**Distance check on eval.** By the distance estimate, 79 of 79 boxes in the
+0-200 m clip are under 200 m, but 223 of 336 boxes in the 200-400 m clip are also
+estimated under 200 m, and 31 are beyond 400 m (ignored). Either that clip contains
+many closer vehicles, or it was shot with a longer lens than the assumed 75 degree
+HFOV, which makes the estimate too small. So the bands in the results follow the
+estimated distance, not the clip name, and the 200-400 m band (82 boxes) should be
+read as "small vehicles", not as a verified range.
 
 ## 5. Architecture
 
