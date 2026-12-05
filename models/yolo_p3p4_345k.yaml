@@ -1,0 +1,24 @@
+# Custom Ultralytics-compatible YAML: P3 + P4 baseline (<500k params)
+nc: 1
+scales:
+  n: [0.35, 0.25, 1024]
+
+backbone:
+  - [-1, 1, Conv, [64, 3, 2]] # 0-P1/2
+  - [-1, 1, Conv, [96, 3, 2]] # 1-P2/4
+  - [-1, 1, C2f, [96, True]] # 2
+  - [-1, 1, DWConv, [192, 3, 2]] # 3-P3/8
+  - [-1, 1, C2f, [192, True]] # 4 (P3/8)
+  - [-1, 1, DWConv, [256, 3, 2]] # 5-P4/16
+  - [-1, 1, C2f, [256, True]] # 6 (P4/16)
+
+head:
+  - [-1, 1, nn.Upsample, [None, 2, "nearest"]] # 7
+  - [[7, 4], 1, Concat, [1]] # 8: P4_up + P3
+  - [-1, 1, C2f, [192, False]] # 9 (P3/8 out)
+
+  - [-1, 1, DWConv, [192, 3, 2]] # 10
+  - [[10, 6], 1, Concat, [1]] # 11: P3_down + P4
+  - [-1, 1, C2f, [256, False]] # 12 (P4/16 out)
+
+  - [[9, 12], 1, Detect, [nc]] # Detect(P3, P4)

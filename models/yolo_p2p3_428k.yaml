@@ -1,0 +1,22 @@
+# Custom Ultralytics-compatible YAML: P2 + P3 (~450k params target, <500k)
+nc: 1
+scales:
+  n: [0.45, 0.33, 1024]
+
+backbone:
+  - [-1, 1, Conv, [64, 3, 2]] # 0-P1/2
+  - [-1, 1, Conv, [128, 3, 2]] # 1-P2/4
+  - [-1, 2, C2f, [128, True]] # 2 (P2/4)
+  - [-1, 1, DWConv, [256, 3, 2]] # 3-P3/8
+  - [-1, 2, C2f, [256, True]] # 4 (P3/8)
+
+head:
+  - [-1, 1, nn.Upsample, [None, 2, "nearest"]] # 5
+  - [[5, 2], 1, Concat, [1]] # 6
+  - [-1, 2, C2f, [128, False]] # 7 (P2/4 out)
+
+  - [-1, 1, DWConv, [128, 3, 2]] # 8
+  - [[8, 4], 1, Concat, [1]] # 9
+  - [-1, 2, C2f, [256, False]] # 10 (P3/8 out)
+
+  - [[7, 10], 1, Detect, [nc]] # Detect(P2, P3)

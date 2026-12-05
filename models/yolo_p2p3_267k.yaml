@@ -1,0 +1,26 @@
+# Custom Ultralytics-compatible YAML: P2 + P3 small-vehicle detector (<500k params)
+nc: 1
+scales:
+  n: [0.35, 0.25, 1024] # вузькі канали та мінімальна глибина під жорсткий бюджет <500k
+
+backbone:
+  # 0: P1/2 stem
+  - [-1, 1, Conv, [64, 3, 2]] # 0-P1/2
+  # 1-2: легкий перехід у P2/4 зі збереженням дрібних деталей
+  - [-1, 1, Conv, [128, 3, 2]] # 1-P2/4
+  - [-1, 2, C2f, [128, True]] # 2 (P2/4 feature map - головний для 200-400m)
+  # 3-4: P3/8
+  - [-1, 1, DWConv, [256, 3, 2]] # 3-P3/8
+  - [-1, 2, C2f, [256, True]] # 4 (P3/8 feature map)
+
+head:
+  # Легкий FPN/PAN лише між P2 та P3 (без P4/P5)
+  - [-1, 1, nn.Upsample, [None, 2, "nearest"]] # 5
+  - [[5, 2], 1, Concat, [1]] # 6: cat P3_up + P2
+  - [-1, 2, C2f, [128, False]] # 7 (P2/4 out)
+
+  - [-1, 1, DWConv, [128, 3, 2]] # 8: downsample P2_out -> P3
+  - [[8, 4], 1, Concat, [1]] # 9: cat P2_down + P3
+  - [-1, 2, C2f, [256, False]] # 10 (P3/8 out)
+
+  - [[7, 10], 1, Detect, [nc]] # Detect(P2, P3)
